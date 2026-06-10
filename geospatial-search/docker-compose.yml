@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  # PostgreSQL with PostGIS (geospatial extension)
+  postgres-property:
+    image: postgis/postgis:15-3.4
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: property_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - property-data:/var/lib/postgresql/data
+
+  postgres-booking:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: booking_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - booking-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  property-service:
+    build: ./property-service
+    ports:
+      - "3001:3001"
+    depends_on:
+      - postgres-property
+      - redis
+    environment:
+      - NODE_ENV=production
+
+  search-service:
+    build: ./search-service
+    ports:
+      - "3002:3002"
+    depends_on:
+      - postgres-property
+      - redis
+    environment:
+      - NODE_ENV=production
+
+  booking-service:
+    build: ./booking-service
+    ports:
+      - "3003:3003"
+    depends_on:
+      - postgres-booking
+      - redis
+      - property-service
+    environment:
+      - NODE_ENV=production
+
+  notification-service:
+    build: ./notification-service
+    depends_on:
+      - redis
+    environment:
+      - NODE_ENV=production
+
+volumes:
+  property-data:
+  booking-data:
